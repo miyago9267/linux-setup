@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# 把 repo 放到主機上（/scripts/linux-setup）並執行 setup.sh；可重跑，用法見 README.md。
+# 把 repo 放到主機上（/scripts/linux-setup）並執行 setup.sh，參數原樣轉給 setup.sh；可重跑，用法見 README.md。
 
 set -euo pipefail
 
-if [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+case "${1:-}" in
+-h | --help)
     sed -n '2s/^# *//p' "${BASH_SOURCE[0]}"
+    echo 'Usage: bootstrap.sh [--defaults | --select a,b,c | --list]，參數會轉給 setup.sh；setup.sh --help 看詳細說明。'
     exit 0
-fi
+    ;;
+esac
 
 readonly REPO_URL="${REPO_URL:-https://github.com/miyago9267/linux-setup}"
 readonly REPO_DIR="${REPO_DIR:-/scripts/linux-setup}"
@@ -28,4 +31,4 @@ fi
 
 cd "${REPO_DIR}"
 find . -path ./.git -prune -o -type f -name '*.sh' -exec chmod +x {} +
-exec ./setup.sh
+exec ./setup.sh "$@"
