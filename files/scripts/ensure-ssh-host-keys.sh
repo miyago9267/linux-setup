@@ -6,12 +6,15 @@
 chmod 600 /etc/ssh/ssh_host_*
 chown root:root /etc/ssh/ssh_host_*
 
+unit=sshd
+systemctl cat ssh.service >/dev/null 2>&1 && unit=ssh
+
 max_retry=20
 retry=0
-until systemctl restart ssh; do
+until systemctl restart "$unit"; do
     retry=$((retry + 1))
     if [ "$retry" -ge "$max_retry" ]; then
-        echo "ssh restart failed after ${max_retry} attempts" >&2
+        echo "${unit} restart failed after ${max_retry} attempts" >&2
         exit 1
     fi
 

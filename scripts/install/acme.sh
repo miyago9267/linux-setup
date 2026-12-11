@@ -9,8 +9,19 @@ require_root
 
 ask_default EMAIL '請輸入email'
 
-apt-get update
-apt-get install -y cron
+detect_os
+pkg_update
+case "${PKG}" in
+apt) pkg_install cron git ;;
+dnf)
+    pkg_install cronie git
+    if have_systemd; then systemctl enable --now crond; fi
+    ;;
+pacman)
+    pkg_install cronie git
+    if have_systemd; then systemctl enable --now cronie; fi
+    ;;
+esac
 
 cd /tmp
 git clone https://github.com/acmesh-official/acme.sh.git

@@ -7,10 +7,9 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../lib/common.sh"
 script_help "$@"
 require_root
 
-case "$(dpkg --print-architecture)" in
+case "$(cpu_arch)" in
 amd64) ARCH='x64' ;;
 arm64) ARCH='arm64' ;;
-*) die "Unsupported architecture: $(dpkg --print-architecture)" ;;
 esac
 FILE_NAME="7z2501-linux-${ARCH}.tar.xz"
 

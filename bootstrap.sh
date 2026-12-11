@@ -19,8 +19,17 @@ if (($(id -u) != 0)); then
     exit 1
 fi
 
-apt-get update
-apt-get install -y ca-certificates git
+if command -v apt-get >/dev/null; then
+    apt-get update
+    apt-get install -y ca-certificates git
+elif command -v dnf >/dev/null; then
+    dnf -y install ca-certificates git findutils
+elif command -v pacman >/dev/null; then
+    pacman -Syu --noconfirm ca-certificates git
+else
+    echo 'Unsupported system: none of apt-get, dnf, pacman found.' >&2
+    exit 1
+fi
 
 install -d -m 755 "$(dirname "${REPO_DIR}")"
 if [[ -d "${REPO_DIR}/.git" ]]; then

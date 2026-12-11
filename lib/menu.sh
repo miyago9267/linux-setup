@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 勾選選單：由 setup.sh source。項目格式「腳本|名稱|分類|預設(0/1)」，有 fzf 用 fzf，否則用原生選單；按鍵從 /dev/tty 讀。
+# 勾選選單：由 setup.sh source。項目格式「腳本|名稱|分類|預設(0/1)|平台」，有 fzf 用 fzf，否則用原生選單；按鍵從 /dev/tty 讀。
 # 操作：上下 / j k 移動，空白切換，a 全選，n 全不選，Enter 開始，q 或 Esc 取消。
 
 MENU_ACTIVE=0
@@ -7,19 +7,23 @@ MENU_CUR=0
 MENU_VIEW=0
 
 # menu_load ITEM...：建立 T_*（依傳入順序，即執行順序）、SELECTED、ORDER（依分類分組的顯示順序）。
+# 目前平台（PKG）不支援的項目 T_OK=0：不勾選、不進 ORDER（選單不顯示）。
 menu_load() {
     local line i c cats=" "
-    T_SCRIPT=() T_SHORT=() T_NAME=() T_CAT=() T_DEF=() SELECTED=() ORDER=()
+    T_SCRIPT=() T_SHORT=() T_NAME=() T_CAT=() T_DEF=() T_PLAT=() T_OK=() SELECTED=() ORDER=()
     for line in "$@"; do
         i=${#T_SCRIPT[@]}
-        IFS='|' read -r "T_SCRIPT[i]" "T_NAME[i]" "T_CAT[i]" "T_DEF[i]" <<<"${line}"
+        IFS='|' read -r "T_SCRIPT[i]" "T_NAME[i]" "T_CAT[i]" "T_DEF[i]" "T_PLAT[i]" <<<"${line}"
         T_SHORT[i]="$(basename "${T_SCRIPT[i]}" .sh)"
-        SELECTED[i]="${T_DEF[i]}"
+        T_OK[i]=0
+        # shellcheck disable=SC2086
+        if platform_supported ${T_PLAT[i]}; then T_OK[i]=1; fi
+        SELECTED[i]=$((T_DEF[i] * T_OK[i]))
         [[ "${cats}" == *" ${T_CAT[i]} "* ]] || cats+="${T_CAT[i]} "
     done
     for c in ${cats}; do
         for i in "${!T_SCRIPT[@]}"; do
-            if [[ "${T_CAT[i]}" == "${c}" ]]; then ORDER+=("${i}"); fi
+            if [[ "${T_CAT[i]}" == "${c}" ]] && ((T_OK[i] == 1)); then ORDER+=("${i}"); fi
         done
     done
 }
@@ -33,7 +37,7 @@ menu_count() {
 # menu_set_all 0|1：全選或全不選。
 menu_set_all() {
     local i
-    for i in "${!SELECTED[@]}"; do SELECTED[i]="$1"; done
+    for i in "${!SELECTED[@]}"; do SELECTED[i]=$(($1 * T_OK[i])); done
 }
 
 # 印出被勾選的項目（執行順序）。
@@ -100,7 +104,7 @@ menu_draw() {
         printf '\033[K\n'
     fi
     menu_count
-    printf '  已選擇 \033[32m%d\033[0m / %d 項\033[K\n\033[J' "${MENU_COUNT}" "${#T_SCRIPT[@]}"
+    printf '  已選擇 \033[32m%d\033[0m / %d 項\033[K\n\033[J' "${MENU_COUNT}" "${#ORDER[@]}"
 }
 
 menu_cleanup() {

@@ -8,11 +8,7 @@ script_help "$@"
 require_root
 
 SHFMT_VERSION='v3.12.0'
-ARCH="$(dpkg --print-architecture)"
-case "${ARCH}" in
-amd64 | arm64) ;;
-*) die "Unsupported architecture: ${ARCH}" ;;
-esac
+ARCH="$(cpu_arch)"
 
 curl -fL "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_linux_${ARCH}" -o /usr/local/bin/shfmt
 chmod +x /usr/local/bin/shfmt
