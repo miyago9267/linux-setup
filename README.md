@@ -1,6 +1,6 @@
 # linux-setup
 
-Ubuntu 24.04 主機的設定檔與設定腳本，純 bash，clone 下來就能用。
+Ubuntu / Debian 主機的設定檔與設定腳本，純 bash，clone 下來就能用。
 
 ## 設定主機
 
@@ -26,7 +26,7 @@ BOOTSTRAP
 - 某一步失敗不會中斷，其他步驟照跑，最後列出成功與失敗的摘要，有失敗時以非零結束。
 - UFW 只放行 SSH port，不會啟用。
 - 完成後請自行重開機。
-- 目前只支援 Ubuntu 24.04，其他版本會直接報錯。
+- 只區分平台（Ubuntu、Debian），不檢查版本；目前只在 Ubuntu 24.04 實測過，Debian 尚未實測。
 
 ### 參數
 

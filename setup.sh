@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 設定新的 Ubuntu 24.04 主機（可重跑）：用選單勾選步驟，先問完被選步驟需要的問題，再依序執行。
+# 設定新的 Ubuntu / Debian 主機（可重跑）：用選單勾選步驟，先問完被選步驟需要的問題，再依序執行。
 
 set -euo pipefail
 
@@ -109,10 +109,6 @@ fi
 
 require_root
 detect_os
-case "${OS_ID}-${OS_VERSION_ID}" in
-ubuntu-24.04) ;;
-*) die "Unsupported OS: ${OS_ID} ${OS_VERSION_ID} (only Ubuntu 24.04 is supported)" ;;
-esac
 
 if [[ "${mode}" != defaults ]] && [[ ! -t 0 ]] && has_tty; then
     exec </dev/tty

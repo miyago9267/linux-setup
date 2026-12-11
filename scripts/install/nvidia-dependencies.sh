@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 安裝 NVIDIA 驅動與 CUDA（僅限 Ubuntu 24.04 x86_64）。
+# 安裝 NVIDIA 驅動與 CUDA（僅限 Ubuntu x86_64）。
 
 set -euo pipefail
 # shellcheck source=../../lib/common.sh
@@ -8,7 +8,7 @@ script_help "$@"
 require_root
 
 detect_os
-[[ "${OS_ID}" == ubuntu && "${OS_VERSION_ID}" == 24.04 ]] || die 'This script is only for Ubuntu 24.04'
+[[ "${OS_ID}" == ubuntu ]] || die 'This script is only for Ubuntu'
 [[ "$(dpkg --print-architecture)" == amd64 ]] || die 'This script only supports x86_64'
 
 
@@ -20,7 +20,7 @@ export LD_LIBRARY_PATH="/usr/local/cuda/lib64:${LD_LIBRARY_PATH}"
 export PATH="/usr/local/cuda/bin:${PATH}"
 '
 
-wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu${OS_VERSION_ID//./}/x86_64/cuda-keyring_1.1-1_all.deb
 dpkg -i ./cuda-keyring_1.1-1_all.deb
 apt-get update
 apt-get install -y --no-install-recommends nvidia-headless-580 nvidia-utils-580
