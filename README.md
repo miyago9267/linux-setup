@@ -1,81 +1,139 @@
 # linux-setup
 
-我自己開新 VM 時用的設定腳本。純 bash，clone 下來就能跑，需要什麼在選單裡勾。
+Linux 主機初始化與設定腳本集。以 Bash 撰寫，無其他執行期依賴；clone 後即可執行，並透過互動式選單選擇要套用的項目。
 
-## 快速開始
+## 安裝
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/miyago9267/linux-setup/main/bootstrap.sh | sudo bash
 ```
 
-`bootstrap.sh` 會裝好 git，把 repo 放到 `/scripts/linux-setup`（已存在就 `git pull`），然後打開選單。選單裡空白鍵勾選、Enter 開始、`q` 離開；按 `q` 什麼都不會裝。跑完記得重開機。
+`bootstrap.sh` 依序執行下列動作：
 
-不想看選單：
+1. 確認以 root 身分執行，否則中止。
+2. 以平台的套件管理器安裝 `ca-certificates` 與 `git`。
+3. 將本 repo clone 至 `/scripts/linux-setup`；該目錄已存在時改為執行 `git pull --ff-only`。
+4. 執行 `setup.sh`，並原樣傳遞所有參數。
 
-```bash
-# 只跑預設勾選的基礎設定
-curl -fsSL https://raw.githubusercontent.com/miyago9267/linux-setup/main/bootstrap.sh | sudo SSH_PORT=2222 TIMEZONE=Asia/Taipei HOSTNAME_NEW=web01 bash -s -- --defaults
+`setup.sh` 預設顯示勾選選單，按鍵如下：
 
-# 只裝指定項目
-curl -fsSL https://raw.githubusercontent.com/miyago9267/linux-setup/main/bootstrap.sh | sudo bash -s -- --select docker,nodejs
-```
+| 按鍵 | 動作 |
+|---|---|
+| `↑` `↓` 或 `k` `j` | 移動游標 |
+| `Space` | 切換勾選 |
+| `a` / `n` | 全選 / 全不選 |
+| `Enter` | 執行已勾選項目 |
+| `q` 或 `Esc` | 離開，不執行任何項目 |
 
-已經 clone 過就直接跑 `setup.sh`，參數一樣：
+系統已安裝 `fzf` 時改用 `fzf` 介面。執行完畢後應重新開機，以套用 sshd、THP 服務與開機腳本的變更。
 
-```bash
-cd /scripts/linux-setup
-./setup.sh --list
-sudo ./setup.sh --select ssh-port,ufw
-```
+## 參數
 
-## 參數與變數
+`bootstrap.sh` 與 `setup.sh` 接受相同參數。
 
 | 參數 | 說明 |
 |---|---|
-| 無 | 開選單（`curl \| bash` 時從 `/dev/tty` 讀鍵盤） |
-| `--defaults` | 跑預設勾選的項目 |
-| `--select a,b` | 只跑指定項目，名稱看 `--list` |
-| `--list` | 列出所有項目、預設值、支援平台 |
+| （無） | 顯示互動式選單。標準輸入非終端機時改由 `/dev/tty` 讀取。 |
+| `--defaults` | 不顯示選單，執行所有預設勾選的項目。 |
+| `--select <名稱,...>` | 不顯示選單，僅執行指定項目。名稱以逗號分隔，可用名稱見 `--list`。 |
+| `--list` | 列出所有項目的名稱、分類、預設狀態與支援平台後結束。 |
+| `--help` | 顯示用法後結束。 |
 
-選完之後只會問勾到的項目需要的值。先設好環境變數就不會問：
+無可用終端機且未指定 `--defaults` 或 `--select` 時，`setup.sh` 以非零狀態結束。
 
-| 變數 | 給誰用 |
-|---|---|
-| `SSH_PORT` | `ssh-port`、`ufw`、`firewalld` |
-| `TIMEZONE` | `timezone`，預設 `Asia/Taipei` |
-| `HOSTNAME_NEW` | `hostname` |
-| `EMAIL` | `acme` |
-| `REPO_URL`、`REPO_DIR` | 只有 `bootstrap.sh`，測試時換來源 |
+透過管線執行時，以 `bash -s --` 傳遞參數：
 
-某一步失敗不會停下來，最後會列出哪些成功、哪些失敗。
+```bash
+curl -fsSL https://raw.githubusercontent.com/miyago9267/linux-setup/main/bootstrap.sh | sudo bash -s -- --select docker,nodejs
+```
+
+已 clone 的主機可直接執行 `setup.sh`：
+
+```bash
+cd /scripts/linux-setup
+sudo ./setup.sh --select ssh-port,ufw
+```
+
+## 環境變數
+
+項目選定後，`setup.sh` 僅詢問已選項目所需的值。下列環境變數已設定時不再詢問；無終端機且缺少必要值時以非零狀態結束。
+
+| 變數 | 使用項目 | 說明 |
+|---|---|---|
+| `SSH_PORT` | `ssh-port`、`ufw`、`firewalld` | sshd 監聽的 port，範圍 1–65535 |
+| `TIMEZONE` | `timezone` | IANA 時區名稱，預設 `Asia/Taipei` |
+| `HOSTNAME_NEW` | `hostname` | 主機名稱，預設為目前值 |
+| `EMAIL` | `acme` | acme.sh 註冊帳號 |
+| `REPO_URL` | `bootstrap.sh` | repo 來源，預設為本 repo 的 GitHub URL |
+| `REPO_DIR` | `bootstrap.sh` | repo 存放路徑，預設 `/scripts/linux-setup` |
+
+非互動執行範例：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/miyago9267/linux-setup/main/bootstrap.sh \
+  | sudo SSH_PORT=2222 TIMEZONE=Asia/Taipei HOSTNAME_NEW=web01 bash -s -- --defaults
+```
+
+## 執行行為
+
+- 項目依 `setup.sh` 內定義的順序執行，與勾選順序無關。
+- 單一項目失敗時繼續執行其餘項目；全部結束後列出成功與失敗的項目，存在失敗項目時以非零狀態結束。
+- 所有項目可重複執行，重複執行的結果與首次執行相同。
+- 防火牆項目（`ufw`、`firewalld`）僅新增 SSH port 的放行規則，不啟用防火牆。
+- 偵測不到 systemd 時（例如容器環境），時區、主機名稱與服務啟用等步驟會略過並輸出警告。
 
 ## 支援平台
 
-只看套件管理器，不看發行版版本。
+平台依套件管理器判定，不檢查發行版版本。
 
-| 平台 | 測過的映像 | 備註 |
+| 平台 | 判定依據（`/etc/os-release` 的 `ID` 或 `ID_LIKE`） | 已驗證映像 |
 |---|---|---|
-| apt | Ubuntu 24.04、Debian 12 | 全部項目都能用 |
-| dnf | Rocky 9、Amazon Linux 2023 | 防火牆用 firewalld；SELinux 開著時會自動放行 SSH port |
-| pacman | Arch | |
+| apt | `debian`、`ubuntu` | Ubuntu 24.04、Debian 12 |
+| dnf | `rhel`、`centos`、`fedora`、`amzn` | Rocky Linux 9、Amazon Linux 2023 |
+| pacman | `arch` | Arch Linux |
 
-nginx、php8、mariadb、python、nvidia、ufw-docker、cat-motd 目前只有 apt。選單會自動藏起目前平台不支援的項目。
+不支援目前平台的項目不會出現在選單中；以 `--select` 指定時回報錯誤。下列項目僅支援 apt：`cat-motd`、`disable-motds`、`ufw-docker`、`nginx`、`nginx-legacy`、`python`、`php8`、`mariadb`、`nvidia-dependencies`。`cron-scripts` 支援 apt 與 dnf。
 
-dnf 和 pacman 不會覆蓋系統原本的 `/etc/profile`、bashrc、`sshd_config`；SSH port 寫在 `/etc/ssh/sshd_config.d/00-linux-setup-port.conf`，寫完會跑 `sshd -t`，失敗就還原。
+### 各平台差異
 
-以上都是在容器裡測的，容器沒有 systemd，所以時區、主機名稱、開機服務那幾步沒有實際跑過；SELinux enforcing 和 firewalld 也還沒在真機上驗證。
+| 項目 | apt | dnf | pacman |
+|---|---|---|---|
+| 系統設定檔 | 以 `files-apt/` 覆蓋 `/etc/profile`、`/etc/bash.bashrc`、`/etc/ssh/sshd_config` 等 | 不修改系統原有設定檔 | 不修改系統原有設定檔 |
+| SSH port | 修改 `/etc/ssh/sshd_config` 的 `Port` | 寫入 `/etc/ssh/sshd_config.d/00-linux-setup-port.conf` | 同 dnf |
+| SELinux | 不適用 | 啟用時以 `semanage` 將 port 標記為 `ssh_port_t` | 不適用 |
+| 防火牆 | UFW | firewalld（未安裝時略過） | UFW |
+| 第三方套件來源 | 依各安裝腳本 | Rocky、Alma、RHEL 啟用 EPEL；Amazon Linux 2023 不使用 EPEL | 僅官方套件庫 |
 
-## 目錄
+dnf 與 pacman 平台寫入 drop-in 後會執行 `sshd -t`，驗證失敗時還原 drop-in 並中止；SELinux 標記失敗時亦中止，不修改 sshd 設定。
 
-```text
-bootstrap.sh      下載 repo 並執行 setup.sh
-setup.sh          選單與項目清單
-lib/              共用函式（common.sh）、選單（menu.sh）
-scripts/          每個項目一支腳本，可單獨執行，--help 看用途
-files/            所有平台都會裝進系統的檔案，路徑對應 /
-files-apt/        只裝在 apt 平台的設定檔（profile、bashrc、sshd_config 等）
-assets/           個別腳本用的設定檔（nginx、cron、systemd、sysctl、motd）
-data/services/    docker compose 服務範例，自己複製後改 .env
+## 驗證範圍
+
+上述平台皆於容器中執行 `--defaults` 兩次並全數成功。下列行為未於實體主機或 VM 上驗證：
+
+- 需要 systemd 的步驟：時區、主機名稱、rc-local 與 THP 服務的啟用。
+- SELinux 為 enforcing 時的 port 標記。
+- firewalld 的放行規則。
+- RHEL 9 與 Fedora。
+- Arch Linux 僅於 amd64 模擬環境驗證。
+
+## 目錄結構
+
+| 路徑 | 內容 |
+|---|---|
+| `bootstrap.sh` | 取得 repo 並執行 `setup.sh` |
+| `setup.sh` | 項目定義、參數處理與執行流程 |
+| `lib/common.sh` | 共用函式：記錄、權限檢查、平台偵測、套件管理、提問 |
+| `lib/menu.sh` | 勾選選單 |
+| `scripts/` | 各項目的實作，依 `install`、`security`、`system`、`tuning` 分類 |
+| `files/` | 所有平台皆安裝的檔案，路徑對應根目錄 `/` |
+| `files-apt/` | 僅 apt 平台安裝的設定檔 |
+| `assets/` | 特定項目使用的設定檔（nginx、cron、systemd unit、sysctl、motd） |
+| `data/services/` | Docker Compose 服務範例，不由腳本安裝 |
+
+`scripts/` 下的每支腳本皆可單獨執行，需 root 權限，`--help` 顯示用途：
+
+```bash
+sudo /scripts/linux-setup/scripts/install/docker.sh --help
 ```
 
-`files/scripts/` 會裝到主機的 `/scripts/`，其中 `expand-disk-space.sh`（磁碟加大後擴分割區）和 `purge-all-data-and-shutdown.sh` 要自己手動執行。`scripts/install/acme-issue-cert.sh` 需要 Cloudflare 資料，不在選單裡。
+`files/scripts/` 會安裝至主機的 `/scripts/`。其中 `expand-disk-space.sh`（擴充分割區、LVM 與檔案系統）與 `purge-all-data-and-shutdown.sh` 不在選單內，需手動執行。`scripts/install/acme-issue-cert.sh` 需提供 Cloudflare 憑證資訊，同樣不在選單內。
